@@ -17,15 +17,15 @@ RUN curl -sLO https://dl.k8s.io/release/v$kubectl_version/bin/linux/amd64/kubect
 
 # Installation
 FROM baseline
-ARG helm_version=3.17.1
+ARG helm_version=4.3.2
 ARG aws_cli_version=2.24.16
 ARG gcp_cli_version=582.0.0-0
 
 # Add extra packages including skopeo
 RUN apt-get update && apt-get install --no-install-recommends -y gzip wget git jq ssh sshpass rsync skopeo \
   && rm -f /etc/ssh/ssh_host_rsa_key && rm -f /etc/ssh/ssh_host_ecdsa_key && rm -f /etc/ssh/ssh_host_ed25519_key \
-  && curl -ksLO https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 && chmod 755 get-helm-3 \
-  && ./get-helm-3 --version v$helm_version --no-sudo \
+  && curl -ksLO https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 && chmod 755 get-helm-4 \
+  && ./get-helm-4 --version v$helm_version --no-sudo \
   # AWS
   && architecture=$(uname -m) \
   && curl "https://awscli.amazonaws.com/awscli-exe-linux-${architecture}-${aws_cli_version}.zip" -o "awscliv2.zip" \

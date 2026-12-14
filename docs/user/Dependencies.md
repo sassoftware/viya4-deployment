@@ -14,7 +14,7 @@ The following list details our dependencies and versions (~ indicates multiple p
 | ~              | git              | any          |
 | ~              | rsync            | any          |
 | ~              | kubectl          | 1.30 - 1.32  |
-| ~              | Helm             | 3.16.2       |
+| ~              | Helm             | 4.3.2        |
 | pip3           | ansible          | 10.5.0       |
 | pip3           | openshift        | 0.13.2       |
 | pip3           | kubernetes       | 32.0.1       |
@@ -23,7 +23,7 @@ The following list details our dependencies and versions (~ indicates multiple p
 | pip3           | urllib3          | 2.3.0        |
 | ansible-galaxy | community.docker | 3.13.0       |
 | ansible-galaxy | ansible.utils    | 5.1.2        |
-| ansible-galaxy | kubernetes.core  | 5.0.0        |
+| ansible-galaxy | kubernetes.core  | 6.6.0        |
 
 If you are using a provider based kubeconfig file created by viya4-iac-gcp:4.5.0 or newer, install these dependencies:
 | SOURCE         | NAME                    | VERSION     |
