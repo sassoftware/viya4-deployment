@@ -201,6 +201,7 @@ When V4_CFG_MANAGE_STORAGE is set to `true`, the `sas` and `pg-storage` storage 
 | V4_CFG_INGRESS_TYPE | The ingress controller to deploy | string | "contour" | true | Possible values: "ingress", "contour", "envoy-gateway". The "contour" value deploys Contour as an Ingress API controller only; Contour is not supported as a Gateway API implementation. `envoy-gateway` enables a shared Gateway + ListenerSet routing flow using Envoy Gateway as the Gateway API implementation. | baseline, viya |
 | V4_CFG_INGRESS_FQDN | FQDN to the ingress for SAS Vya installation | string | | true | | viya |
 | V4_CFG_INGRESS_MODE | Whether to create a public or private Loadbalancer endpoint | string | "public" | false | Possible values: "public", "private". Setting this option to "private" adds options to the ingress controller that create a LoadBalancer with private IP address(es) only. | baseline |
+| V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | Azure service tags allowed through the ingress LoadBalancer | list | [] | false | Azure only. Adds the `service.beta.kubernetes.io/azure-allowed-service-tags` annotation to the ingress LoadBalancer Service for ingress-nginx, Contour, or Envoy Gateway. Specify one or more Azure service tags; multiple values are joined with commas. An empty list leaves the annotation unset by this feature. Ignored on non-Azure providers. Does not modify `loadBalancerSourceRanges`. | baseline |
 | V4_CFG_ENABLE_IPV6 | Enable IPv6/dual-stack networking for ingress LoadBalancer | bool | false | false | When true on AWS, configures dualstack NLB annotations for ingress-nginx, Contour, and Envoy Gateway. Kubernetes will auto-detect the IP family from the cluster configuration. When true on Azure, configures dual-stack with ipFamilies ["IPv6", "IPv4"] and ipFamilyPolicy "PreferDualStack" for ingress-nginx and Contour, and an equivalent Service patch for Envoy Gateway (the EnvoyProxy resource has no native ipFamilies/ipFamilyPolicy field). Requires cluster with IPv6 enabled at creation time. Not supported on GCP. | baseline |
 | V4_CFG_INSTALL_GATEWAY_API | Whether to install Gateway API CRDs | bool | auto (`true` when `V4_CFG_INGRESS_TYPE=envoy-gateway`) | false | Set explicitly to override auto-default behavior. | baseline |
 | V4_CFG_INSTALL_ENVOY_GATEWAY | Whether to install Envoy Gateway | bool | auto (`true` when `V4_CFG_INGRESS_TYPE=envoy-gateway`) | false | Set explicitly to override auto-default behavior. | baseline |
@@ -219,6 +220,31 @@ When V4_CFG_MANAGE_STORAGE is set to `true`, the `sas` and `pg-storage` storage 
 | V4_CFG_VIYA_HTTPROUTE_BACKEND_PORT | Backend service port referenced by Viya HTTPRoute | int | 80 | false | Used only when V4_CFG_GENERATE_GATEWAY_API_RESOURCES=true. | viya |
 | V4_CFG_VIYA_HTTPROUTES | List of HTTPRoute definitions for multi-service routing | list[object] | [] | false | When set, one HTTPRoute is generated per list item. Item fields: `name`, `namespace`, `hostnames`, `path`, `backend_service`, `backend_port`, `section_name`. If omitted, the single-route variables are used. | viya |
 | V4_CFG_VIYA_HTTPROUTE_AUTO_DISCOVER | Auto-generate HTTPRoutes from all Viya Ingress resources in `NAMESPACE` | bool | false | false | Baseline can provide Gateway; after Viya is deployed, set this to generate routes for all discovered ingress paths without manually listing each route. | viya |
+
+### Azure Allowed Service Tags
+
+To allow traffic from specific Azure services through the ingress LoadBalancer, configure `V4_CFG_AZURE_ALLOWED_SERVICE_TAGS` in `ansible-vars.yaml`:
+
+```yaml
+V4_CFG_AZURE_ALLOWED_SERVICE_TAGS:
+  - AzureActiveDirectory
+```
+
+Multiple service tags can be specified:
+
+```yaml
+V4_CFG_AZURE_ALLOWED_SERVICE_TAGS:
+  - AzureActiveDirectory
+  - AzureFrontDoor.Backend
+```
+
+The baseline converts these values into the comma-separated Kubernetes Service annotation:
+
+```yaml
+service.beta.kubernetes.io/azure-allowed-service-tags: AzureActiveDirectory,AzureFrontDoor.Backend
+```
+
+This setting applies only to Azure deployments using ingress-nginx, Contour, or Envoy Gateway. It does not modify existing `loadBalancerSourceRanges` restrictions.
 
 ## Load Balancer
 

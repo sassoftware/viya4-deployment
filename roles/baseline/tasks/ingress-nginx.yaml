@@ -79,6 +79,32 @@
     - install
     - update
 
+# Add optional Azure service tags to the ingress-nginx LoadBalancer Service.
+- name: Update INGRESS_NGINX_CONFIG to add Azure allowed service tags
+  set_fact:
+    INGRESS_NGINX_CONFIG: >-
+      {{
+        INGRESS_NGINX_CONFIG | combine(
+          {
+            'controller': {
+              'service': {
+                'annotations': {
+                  'service.beta.kubernetes.io/azure-allowed-service-tags':
+                    V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | join(',')
+                }
+              }
+            }
+          },
+          recursive=True
+        )
+      }}
+  when:
+    - PROVIDER == "azure"
+    - V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | length > 0
+  tags:
+    - install
+    - update
+
 - name: Update INGRESS_NGINX_CONFIG to set service ipFamily to IPv6
   set_fact:
     INGRESS_NGINX_CONFIG: "{{ INGRESS_NGINX_CONFIG | combine(INGRESS_NGINX_IPV6_CONFIG, recursive=True) }}"
