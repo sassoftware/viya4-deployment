@@ -121,6 +121,23 @@
     - install
     - update
 
+# Add Azure NSG-based allowed IP ranges to the EnvoyProxy Service.
+- name: Add Azure allowed IP ranges to EnvoyProxy service
+  set_fact:
+    _envoy_proxy_svc_annotations: >-
+      {{
+        _envoy_proxy_svc_annotations | combine({
+          'service.beta.kubernetes.io/azure-allowed-ip-ranges':
+            LOADBALANCER_SOURCE_RANGES | join(',')
+        })
+      }}
+  when:
+    - PROVIDER == "azure"
+    - V4_CFG_AZURE_USE_ALLOWED_IP_RANGES | bool
+  tags:
+    - install
+    - update
+
 - name: Add AWS NLB type annotation to EnvoyProxy service
   set_fact:
     _envoy_proxy_svc_annotations: "{{ _envoy_proxy_svc_annotations | combine({'service.beta.kubernetes.io/aws-load-balancer-type': 'nlb'}) }}"
@@ -389,7 +406,15 @@
             envoyDeployment: "{{ _envoy_proxy_envoy_deployment | default(omit, true) }}"
             envoyService:
               annotations: "{{ _envoy_proxy_svc_annotations }}"
-              loadBalancerSourceRanges: "{{ LOADBALANCER_SOURCE_RANGES | default(['0.0.0.0/0']) }}"
+              loadBalancerSourceRanges: >-
+                {{
+                  omit
+                  if (
+                    PROVIDER == 'azure'
+                    and V4_CFG_AZURE_USE_ALLOWED_IP_RANGES | bool
+                  )
+                  else (LOADBALANCER_SOURCE_RANGES | default(['0.0.0.0/0']))
+                }}
   tags:
     - install
     - update

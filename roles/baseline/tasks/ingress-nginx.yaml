@@ -135,6 +135,34 @@
     - install
     - update
 
+# Build effective Helm values without modifying INGRESS_NGINX_CONFIG.
+- name: Build effective ingress-nginx Helm configuration
+  set_fact:
+    INGRESS_NGINX_EFFECTIVE_CONFIG: >-
+      {{
+        (
+          INGRESS_NGINX_CONFIG | combine({
+            'controller': {
+              'service': {
+                'annotations': {
+                  'service.beta.kubernetes.io/azure-allowed-ip-ranges':
+                    LOADBALANCER_SOURCE_RANGES | join(',')
+                }
+              }
+            }
+          }, recursive=True)
+          | ansible.utils.remove_keys(target=['loadBalancerSourceRanges'])
+        )
+        if (
+          PROVIDER == 'azure'
+          and V4_CFG_AZURE_USE_ALLOWED_IP_RANGES | bool
+        )
+        else INGRESS_NGINX_CONFIG
+      }}
+  tags:
+    - install
+    - update
+
 # Deploy ingress-nginx using Helm with the prepared configuration
 - name: Deploy ingress-nginx
   kubernetes.core.helm:
@@ -143,7 +171,7 @@
     chart_repo_url: "{{ INGRESS_NGINX_CHART_URL }}"
     chart_ref: "{{ INGRESS_NGINX_CHART_NAME }}"
     chart_version: "{{ INGRESS_NGINX_CHART_VERSION }}"
-    values: "{{ INGRESS_NGINX_CONFIG }}"
+    values: "{{ INGRESS_NGINX_EFFECTIVE_CONFIG }}"
     kubeconfig: "{{ KUBECONFIG }}"
     create_namespace: true
     wait: true
