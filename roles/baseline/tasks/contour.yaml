@@ -66,6 +66,32 @@
     - install
     - update
 
+# Add optional Azure service tags to the Contour Envoy LoadBalancer Service.
+- name: Update CONTOUR_CONFIG to add Azure allowed service tags
+  set_fact:
+    CONTOUR_CONFIG: >-
+      {{
+        CONTOUR_CONFIG | combine(
+          {
+            'envoy': {
+              'service': {
+                'annotations': {
+                  'service.beta.kubernetes.io/azure-allowed-service-tags':
+                    V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | join(',')
+                }
+              }
+            }
+          },
+          recursive=True
+        )
+      }}
+  when:
+    - PROVIDER == "azure"
+    - V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | length > 0
+  tags:
+    - install
+    - update
+
 # Discover node zones to size contour replicas by zone count in multi-zone mode
 - name: Get node topology information for Contour multi-zone sizing
   kubernetes.core.k8s_info:

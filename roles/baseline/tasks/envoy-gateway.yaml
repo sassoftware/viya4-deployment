@@ -121,6 +121,24 @@
     - install
     - update
 
+# Add optional Azure service tags to the EnvoyProxy LoadBalancer Service.
+- name: Add Azure allowed service tags to EnvoyProxy service
+  set_fact:
+    _envoy_proxy_svc_annotations: >-
+      {{
+        _envoy_proxy_svc_annotations | combine({
+          'service.beta.kubernetes.io/azure-allowed-service-tags':
+            V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | join(',')
+        })
+      }}
+  when:
+    - PROVIDER is defined
+    - PROVIDER == "azure"
+    - V4_CFG_AZURE_ALLOWED_SERVICE_TAGS | length > 0
+  tags:
+    - install
+    - update
+
 - name: Add AWS NLB type annotation to EnvoyProxy service
   set_fact:
     _envoy_proxy_svc_annotations: "{{ _envoy_proxy_svc_annotations | combine({'service.beta.kubernetes.io/aws-load-balancer-type': 'nlb'}) }}"
