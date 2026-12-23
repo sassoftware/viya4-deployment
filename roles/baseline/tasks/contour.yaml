@@ -240,6 +240,34 @@
     - install
     - update
 
+# Build effective Helm values without modifying CONTOUR_CONFIG.
+- name: Build effective Contour Helm configuration
+  set_fact:
+    CONTOUR_EFFECTIVE_CONFIG: >-
+      {{
+        (
+          CONTOUR_CONFIG | combine({
+            'envoy': {
+              'service': {
+                'annotations': {
+                  'service.beta.kubernetes.io/azure-allowed-ip-ranges':
+                    LOADBALANCER_SOURCE_RANGES | join(',')
+                }
+              }
+            }
+          }, recursive=True)
+          | ansible.utils.remove_keys(target=['loadBalancerSourceRanges'])
+        )
+        if (
+          PROVIDER == 'azure'
+          and V4_CFG_AZURE_USE_ALLOWED_IP_RANGES | bool
+        )
+        else CONTOUR_CONFIG
+      }}
+  tags:
+    - install
+    - update
+
 # Deploy the Contour ingress controller using Helm
 - name: Deploy contour
   kubernetes.core.helm:
@@ -248,7 +276,7 @@
     chart_repo_url: "{{ CONTOUR_CHART_URL }}"    # Helm chart repository URL
     chart_ref: "{{ CONTOUR_CHART_NAME }}"        # Helm chart name
     chart_version: "{{ CONTOUR_CHART_VERSION }}" # Chart version to deploy
-    values: "{{ CONTOUR_CONFIG }}"               # Custom values for the chart
+    values: "{{ CONTOUR_EFFECTIVE_CONFIG }}"               # Custom values for the chart
     kubeconfig: "{{ KUBECONFIG }}"               # Kubeconfig for cluster access
     create_namespace: true                       # Create namespace if it doesn't exist
     wait: true                                   # Wait for deployment to complete
